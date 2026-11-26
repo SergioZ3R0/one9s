@@ -45,6 +45,34 @@ chmod +x one9s
 
 ### Configure
 
+#### Encrypted vault (recommended)
+
+Store credentials encrypted with AES-256-GCM:
+
+```bash
+# Create encrypted vault
+one9s vault init
+
+# Run (prompts for vault password)
+./one9s
+
+# Or skip vault with direct env vars (no password prompt)
+ONE_AUTH="oneadmin:password" ONE_XMLRPC="http://opennebula:2633/RPC2" ./one9s
+```
+
+Vault commands:
+
+| Command | Description |
+|---------|-------------|
+| `one9s vault init` | Create new encrypted config |
+| `one9s vault encrypt` | Encrypt existing plain config |
+| `one9s vault decrypt` | Decrypt and display contents |
+| `one9s vault edit` | Decrypt, edit in `$EDITOR`, re-encrypt (password rotation, endpoint change) |
+
+Vault password can be set via `ONE_VAULT_PASS` env var to skip the prompt.
+
+#### Plain text
+
 ```bash
 mkdir -p ~/.one9s
 cat > ~/.one9s/config << 'EOF'
@@ -75,32 +103,6 @@ ONE_AUTH="oneadmin:opennebula" ONE_XMLRPC="http://localhost:2633/RPC2" one9s
 
 Self-contained Docker lab: OpenNebula 7.4 front-end (oned + FireEdge) + KVM node.
 Public images on GHCR — see [opennebula-lab](https://github.com/SergioZ3R0/opennebula-lab).
-
-### Encrypted vault (recommended)
-
-Store credentials encrypted with AES-256-GCM:
-
-```bash
-# Create encrypted vault
-one9s vault init
-
-# Run (prompts for vault password)
-./one9s
-
-# Or skip vault with direct env vars (no password prompt)
-ONE_AUTH="oneadmin:password" ONE_XMLRPC="http://opennebula:2633/RPC2" ./one9s
-```
-
-Vault commands:
-
-| Command | Description |
-|---------|-------------|
-| `one9s vault init` | Create new encrypted config |
-| `one9s vault encrypt` | Encrypt existing plain config |
-| `one9s vault decrypt` | Decrypt and display contents |
-| `one9s vault edit` | Decrypt, edit in `$EDITOR`, re-encrypt (password rotation, endpoint change) |
-
-Vault password can be set via `ONE_VAULT_PASS` env var to skip the prompt.
 
 ### Run
 
