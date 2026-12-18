@@ -453,6 +453,19 @@ func (m rootModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 
+		// VM tab: undeploy modal (saves VM state in system datastore)
+		if m.currentView == viewVMs && k == "U" {
+			vmID := m.getSelectedVMID()
+			m.modal = newModal(
+				"Undeploy VM",
+				"Shut down the VM and save it to the system datastore?\nYou can resume it later with 'u'.",
+				func() tea.Msg {
+					return vmActionMsg{id: vmID, action: "undeploy"}
+				},
+			)
+			return m, nil
+		}
+
 		// Host tab actions
 		if m.currentView == viewHosts {
 			hostID := m.getSelectedHostID()
@@ -885,6 +898,7 @@ func (m rootModel) helpView() string {
 	b.WriteString("\n")
 	b.WriteString("  r         Reboot (ACTIVE only)\n")
 	b.WriteString("  s         Stop (ACTIVE only)\n")
+	b.WriteString("  U         Undeploy (ACTIVE only, with confirmation)\n")
 	b.WriteString("  u         Resume/Start (POWEROFF/SUSPENDED/STOPPED/UNDEPLOYED)\n")
 	b.WriteString("  x         Suspend (ACTIVE only)\n")
 	b.WriteString("  d         Terminate (hard, any state)\n")
@@ -1049,7 +1063,7 @@ func humanizeError(action string, err error) error {
 
 func permissionNeeded(action string) string {
 	switch action {
-	case "reboot", "stop", "suspend", "poweroff", "resume":
+	case "reboot", "stop", "suspend", "poweroff", "resume", "undeploy":
 		return "VM:MANAGE"
 	case "terminate-hard":
 		return "VM:ADMIN"
