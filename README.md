@@ -130,6 +130,7 @@ Public images on GHCR — see [opennebula-lab](https://github.com/SergioZ3R0/ope
 |-----|--------|--------------|
 | `r` | Reboot | ACTIVE |
 | `s` | Stop | ACTIVE |
+| `m` | Migrate (pick host, live/cold) | ACTIVE |
 | `U` | Undeploy (with confirmation) | ACTIVE |
 | `u` | Resume/Start | POWEROFF, SUSPENDED, STOPPED, UNDEPLOYED |
 | `x` | Suspend | ACTIVE |
@@ -170,6 +171,7 @@ one9s requires appropriate OpenNebula permissions. If an action fails due to ins
 |--------|-------------------|
 | View VMs, Hosts, Datastores, ACLs | VM:USE, HOST:USE, DS:USE, ACL:USE |
 | Reboot, Stop, Suspend, Resume, Undeploy VM | VM:MANAGE |
+| Migrate VM | VM:ADMIN |
 | Terminate VM | VM:ADMIN |
 | Enable/Disable/Offline Host | HOST:ADMIN |
 | Delete/Rename Host | HOST:ADMIN |

@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -264,6 +265,34 @@ func (m rootModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			return m, nil
+
+		case modalPicker:
+			if k, ok := msg.(tea.KeyMsg); ok {
+				switch k.String() {
+				case "up", "k":
+					if m.modal.pickerCursor > 0 {
+						m.modal.pickerCursor--
+					}
+				case "down", "j":
+					if m.modal.pickerCursor < len(m.modal.pickerItems)-1 {
+						m.modal.pickerCursor++
+					}
+				case "enter":
+					if len(m.modal.pickerItems) > 0 {
+						val := m.modal.pickerItems[m.modal.pickerCursor].value
+						cmd := m.modal.pickerCmd
+						m.modal.active = false
+						if cmd != nil {
+							return m, cmd(val)
+						}
+					}
+					m.modal.active = false
+					return m, nil
+				case "esc", "n":
+					m.modal.active = false
+				}
+			}
+			return m, nil
 		}
 	}
 
@@ -316,6 +345,25 @@ func (m rootModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case quotasFetchedMsg:
 		m.fetching = false
 		m.qList, _ = m.qList.Update(msg)
+
+	case migrateHostChosenMsg:
+		vmID, hostID, hostName := msg.vmID, msg.hostID, msg.hostName
+		items := []pickerItem{
+			{label: "Live migration (no downtime)", value: 1},
+			{label: "Cold migration (VM restarted)", value: 0},
+		}
+		m.modal = newPickerModal(
+			fmt.Sprintf("Migrate VM to %s", hostName),
+			"Choose migration mode:",
+			items,
+			func(live int) tea.Cmd {
+				return func() tea.Msg {
+					err := m.client.VMMigrate(m.ctx, vmID, hostID, live == 1)
+					return actionResultMsg{resource: "vm", id: vmID, action: "migrate", err: err}
+				}
+			},
+		)
+		return m, nil
 
 	case vmActionMsg:
 		return m, m.executeVMAction(msg.id, msg.action)
@@ -466,6 +514,57 @@ func (m rootModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 
+		// VM tab: migrate modal with host picker
+		if m.currentView == viewVMs && k == "m" {
+			vmID := m.getSelectedVMID()
+			if vmID < 0 {
+				return m, nil
+			}
+			row, ok := m.getSelectedVMRow()
+			if !ok {
+				return m, nil
+			}
+			if !strings.HasPrefix(row.State, "ACTIVE") {
+				m.err = fmt.Errorf("VM must be ACTIVE to migrate (current: %s)", row.State)
+				return m, nil
+			}
+			var items []pickerItem
+			for _, h := range m.hostList.hosts {
+				if h.Name == row.Host {
+					continue // same host
+				}
+				id, err := strconv.Atoi(h.ID)
+				if err != nil {
+					continue
+				}
+				items = append(items, pickerItem{
+					label: fmt.Sprintf("%s (id=%s, state=%s, vms=%s)", h.Name, h.ID, h.State, h.VMs),
+					value: id,
+				})
+			}
+			if len(items) == 0 {
+				m.err = fmt.Errorf("no target hosts available for migration")
+				return m, nil
+			}
+			hostNames := map[int]string{}
+			for _, h := range m.hostList.hosts {
+				if id, err := strconv.Atoi(h.ID); err == nil {
+					hostNames[id] = h.Name
+				}
+			}
+			m.modal = newPickerModal(
+				fmt.Sprintf("Migrate VM %s (%s)", row.Name, row.Host),
+				"Select target host:",
+				items,
+				func(hostID int) tea.Cmd {
+					return func() tea.Msg {
+						return migrateHostChosenMsg{vmID: vmID, hostID: hostID, hostName: hostNames[hostID]}
+					}
+				},
+			)
+			return m, nil
+		}
+
 		// Host tab actions
 		if m.currentView == viewHosts {
 			hostID := m.getSelectedHostID()
@@ -598,6 +697,14 @@ func (m *rootModel) getSelectedVMID() int {
 	id := 0
 	_, _ = fmt.Sscanf(vm.ID, "%d", &id)
 	return id
+}
+
+func (m *rootModel) getSelectedVMRow() (VMRow, bool) {
+	filtered := m.vmList.getFiltered()
+	if m.vmList.cursor >= len(filtered) {
+		return VMRow{}, false
+	}
+	return filtered[m.vmList.cursor], true
 }
 
 func (m *rootModel) getSelectedHostID() int {
@@ -898,6 +1005,7 @@ func (m rootModel) helpView() string {
 	b.WriteString("\n")
 	b.WriteString("  r         Reboot (ACTIVE only)\n")
 	b.WriteString("  s         Stop (ACTIVE only)\n")
+	b.WriteString("  m         Migrate (ACTIVE only, pick host + live/cold)\n")
 	b.WriteString("  U         Undeploy (ACTIVE only, with confirmation)\n")
 	b.WriteString("  u         Resume/Start (POWEROFF/SUSPENDED/STOPPED/UNDEPLOYED)\n")
 	b.WriteString("  x         Suspend (ACTIVE only)\n")
@@ -1065,6 +1173,8 @@ func permissionNeeded(action string) string {
 	switch action {
 	case "reboot", "stop", "suspend", "poweroff", "resume", "undeploy":
 		return "VM:MANAGE"
+	case "migrate":
+		return "VM:ADMIN"
 	case "terminate-hard":
 		return "VM:ADMIN"
 	case "enable", "disable", "offline":

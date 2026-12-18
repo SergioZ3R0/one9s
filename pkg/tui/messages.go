@@ -42,6 +42,12 @@ type hostDetailFetchedMsg struct {
 	host client.HostDetail
 }
 
+type migrateHostChosenMsg struct {
+	vmID     int
+	hostID   int
+	hostName string
+}
+
 // --- Host actions ---
 
 type hostActionResultMsg struct {

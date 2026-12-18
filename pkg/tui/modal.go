@@ -15,7 +15,13 @@ const (
 	modalTextInput
 	modalForm
 	modalInfo
+	modalPicker
 )
+
+type pickerItem struct {
+	label string
+	value int
+}
 
 type modalState struct {
 	active    bool
@@ -29,6 +35,10 @@ type modalState struct {
 
 	formFields []formField
 	formCmd    func(values map[string]string) tea.Cmd
+
+	pickerItems  []pickerItem
+	pickerCursor int
+	pickerCmd    func(value int) tea.Cmd
 }
 
 type formField struct {
@@ -60,6 +70,18 @@ func newTextInputModal(title, msg, expecting string, cmd tea.Cmd) modalState {
 		message:   msg,
 		input:     ti,
 		expecting: expecting,
+	}
+}
+
+func newPickerModal(title, msg string, items []pickerItem, cmd func(value int) tea.Cmd) modalState {
+	return modalState{
+		active:       true,
+		modalType:    modalPicker,
+		title:        title,
+		message:      msg,
+		pickerItems:  items,
+		pickerCursor: 0,
+		pickerCmd:    cmd,
 	}
 }
 
@@ -144,6 +166,17 @@ func (m modalState) View() string {
 		body += fmt.Sprintf("\n%s",
 			statusStyle.Render("press any key to close"),
 		)
+	case modalPicker:
+		body += "\n"
+		for i, it := range m.pickerItems {
+			line := "  " + it.label
+			if i == m.pickerCursor {
+				body += cursorStyle.Render("> "+it.label) + "\n"
+			} else {
+				body += line + "\n"
+			}
+		}
+		body += "\n" + statusStyle.Render("↑/↓ move • enter select • esc cancel")
 	}
 
 	return body
