@@ -542,8 +542,12 @@ func (m rootModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					value: id,
 				})
 			}
+			if len(m.hostList.hosts) == 0 {
+				m.err = fmt.Errorf("cannot list hosts: requires HOST:USE to see targets (migration also needs VM:ADMIN)")
+				return m, nil
+			}
 			if len(items) == 0 {
-				m.err = fmt.Errorf("no target hosts available for migration")
+				m.err = fmt.Errorf("no other hosts available (VM is already on %s)", row.Host)
 				return m, nil
 			}
 			hostNames := map[int]string{}
