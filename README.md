@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/6524c1fa-92ed-4b35-90f4-3ec96ad0cc3c
 ## Features
 
 - **VM Management** - monitor all VMs with state, CPU, memory, IP, host. Split view with detail pane showing full VM info.
-- **VM Lifecycle** - reboot, stop, resume, suspend, terminate directly from the terminal with confirmation modals.
+- **VM Lifecycle** - reboot, stop, resume, suspend, undeploy, terminate directly from the terminal with confirmation modals.
 - **Host Management** - enable, disable, offline, delete, rename hosts. Detail view with CPU/Memory progress bars.
 - **Datastore Monitoring** - view storage pools with type, total capacity, used and free space.
 - **Network Monitoring** - virtual networks with bridge, VN_MAD and lease usage (used/total capacity).
@@ -130,6 +130,8 @@ Public images on GHCR — see [opennebula-lab](https://github.com/SergioZ3R0/ope
 |-----|--------|--------------|
 | `r` | Reboot | ACTIVE |
 | `s` | Stop | ACTIVE |
+| `m` | Migrate (pick host, live/cold) | ACTIVE |
+| `U` | Undeploy (with confirmation) | ACTIVE |
 | `u` | Resume/Start | POWEROFF, SUSPENDED, STOPPED, UNDEPLOYED |
 | `x` | Suspend | ACTIVE |
 | `d` | Terminate (hard) | Any (with confirmation) |
@@ -168,7 +170,8 @@ one9s requires appropriate OpenNebula permissions. If an action fails due to ins
 | Action | Required Permission |
 |--------|-------------------|
 | View VMs, Hosts, Datastores, ACLs | VM:USE, HOST:USE, DS:USE, ACL:USE |
-| Reboot, Stop, Suspend, Resume VM | VM:MANAGE |
+| Reboot, Stop, Suspend, Resume, Undeploy VM | VM:MANAGE |
+| Migrate VM | VM:ADMIN |
 | Terminate VM | VM:ADMIN |
 | Enable/Disable/Offline Host | HOST:ADMIN |
 | Delete/Rename Host | HOST:ADMIN |
